@@ -15,6 +15,10 @@
       url = "github:catppuccin/nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    home-manager = {
+      url = "github:nix-community/home-manager";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
   outputs =
     {
@@ -24,6 +28,7 @@
       lanzaboote,
       workmux,
       catppuccin,
+      home-manager,
       ...
     }:
     let
@@ -75,5 +80,12 @@
     )
     // {
       nixosConfigurations.desktop = mkNixos ./hosts/desktop;
+
+      # Ubuntu laptop: home-manager manages only the OpenShell gateway user service.
+      # The tools still come from the `laptop` profile (`nix profile`).
+      homeConfigurations.laptop = home-manager.lib.homeManagerConfiguration {
+        pkgs = mkPkgs "x86_64-linux";
+        modules = [ ./hosts/laptop ];
+      };
     };
 }

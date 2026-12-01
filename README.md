@@ -7,7 +7,7 @@ Dotfiles are not managed here: they come from the `dotfiles` repo's `bootstrap.s
 | --- | --- | --- |
 | NixOS desktop (dual boot) | `.#desktop` | `nixosConfigurations.desktop` |
 | Codespaces image | `.#default` (`.#codespace`), `.#codespace-daemons` | `docker/Dockerfile` |
-| Ubuntu work laptop | `.#laptop` | apt and the corporate image |
+| Ubuntu work laptop | `.#laptop` | apt; the Ubuntu base setup is kept outside this repo |
 
 ## Layout
 
@@ -48,7 +48,9 @@ Dotfiles are not managed here: they come from the `dotfiles` repo's `bootstrap.s
 ## Ubuntu Laptop Notes
 
 - Install Nix (multi-user) once, then install the `laptop` profile. It has the core, language, cloud and build tools, and no GUI apps or daemons.
-- Docker, browsers and other desktop apps stay with apt or the corporate image. Nix GUI apps need `nixGL` on non-NixOS hosts.
+- The OpenShell gateway for `box` runs as a user service managed by home-manager (`hosts/laptop/default.nix`), not by the profile. Apply it with `nix run home-manager -- switch --flake ~/ws/nix#laptop`, then register it once with `openshell gateway add https://127.0.0.1:8080 --local --name local`. Before the first apply, remove a hand-written `~/.config/systemd/user/openshell-gateway.service`, or home-manager refuses to overwrite it. VM size is set in that file (8 vCPU, 12 GiB).
+- GNOME tiling on the laptop uses Ubuntu's Tiling Assistant. The 25/50/25 ultrawide layout is in `hosts/laptop/default.nix` (`layouts.json` is read-only, so edit it there); `Super+Alt+L` steps through the zones.
+- Docker, browsers and other desktop apps stay with apt. Nix GUI apps need `nixGL` on non-NixOS hosts.
 - Run `~/ws/dotfiles/bootstrap.sh` for dotfiles, as on every other target.
 
 ## Codespaces Notes
