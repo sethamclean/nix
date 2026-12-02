@@ -53,6 +53,8 @@ let
   '';
 in
 {
+  imports = [ ./llama-cpp.nix ];
+
   home = {
     username = userName;
     homeDirectory = "/home/${userName}";
@@ -68,6 +70,33 @@ in
   dconf.settings."org/gnome/shell/extensions/tiling-assistant".activate-layout0 = [
     "<Super><Alt>l"
   ];
+
+  # Nerd Font (patched Source Code Pro) for terminals and Neovim, as on the desktop.
+  # Ghostty asks for "SauceCodePro Nerd Font Mono". fontconfig does not scan the Nix
+  # profile on Ubuntu, so home-manager registers the font directory.
+  home.packages = [ pkgs.nerd-fonts.sauce-code-pro ];
+  fonts.fontconfig.enable = true;
+
+  # Apps pinned to the dock.
+  dconf.settings."org/gnome/shell".favorite-apps = [
+    "google-chrome.desktop"
+    "com.mitchellh.ghostty.desktop"
+    "slack.desktop"
+  ];
+
+  # Dock: no Trash icon. It hides when a window overlaps it (not fixed to the screen edge).
+  dconf.settings."org/gnome/shell/extensions/dash-to-dock" = {
+    show-trash = false;
+    dock-fixed = false;
+    autohide = true;
+    intellihide = true;
+  };
+
+  # Touchpad: a two-finger press is a right click, three fingers a middle click.
+  dconf.settings."org/gnome/desktop/peripherals/touchpad".click-method = "fingers";
+
+  # Caps Lock acts as Ctrl.
+  dconf.settings."org/gnome/desktop/input-sources".xkb-options = [ "ctrl:nocaps" ];
 
   # Home-manager's own profile must not ship files the `laptop` profile already has
   # (it conflicts on man-db's `accessdb.8.gz`).
