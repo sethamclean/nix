@@ -99,6 +99,9 @@ in
     pkgs.go
     pkgs.gopls
     pkgs.delve
+    pkgs.protobuf
+    pkgs.protoc-gen-go
+    pkgs.protoc-gen-go-grpc
     pkgs.golangci-lint
     pkgs.pyenv
     pkgs.poetry
