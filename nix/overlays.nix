@@ -1,4 +1,4 @@
-{ workmux, nixpkgs-small }:
+{ nixpkgs-small }:
 final: prev: {
   # Opus 5.6 needs Claude Code 2.1.354+; nixos-unstable has 2.1.347. Drop this
   # override (and the nixpkgs-small input) once nixos-unstable catches up.
@@ -29,8 +29,6 @@ final: prev: {
   # Development microVM helper: policy and subcommands live in openshell/ and nix/pkgs/box.nix.
   box = final.callPackage ./pkgs/box.nix { };
 
-  # Upstream's test suite has a timing-sensitive test that fails in the nix sandbox.
-  workmux = workmux.packages.${final.stdenv.hostPlatform.system}.default.overrideAttrs {
-    doCheck = false;
-  };
+  # Upstream release binary; not in nixpkgs.
+  workmux = final.callPackage ./pkgs/workmux.nix { };
 }

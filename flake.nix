@@ -9,10 +9,6 @@
       url = "github:nix-community/lanzaboote/v1.2.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    workmux = {
-      url = "github:raine/workmux";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     catppuccin = {
       url = "github:catppuccin/nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -29,7 +25,6 @@
       nixpkgs-small,
       flake-utils,
       lanzaboote,
-      workmux,
       catppuccin,
       home-manager,
       ...
@@ -41,7 +36,7 @@
         "aarch64-darwin"
       ];
       forEachSystem = flake-utils.lib.eachSystem supportedSystems;
-      overlay = import ./nix/overlays.nix { inherit workmux nixpkgs-small; };
+      overlay = import ./nix/overlays.nix { inherit nixpkgs-small; };
       mkPkgs =
         system:
         import nixpkgs {

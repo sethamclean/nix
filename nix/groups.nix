@@ -145,7 +145,8 @@ in
     pkgs.fluxcd
     pkgs.kubeconform
     pkgs.kind
-    pkgs.vault
+    # HashiCorp's binary: `vault` is unfree, so the binary cache does not have it.
+    pkgs.vault-bin
     pkgs.awscli2
     pkgs.google-cloud-sdk
     pkgs.jfrog-cli
