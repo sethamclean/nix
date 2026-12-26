@@ -24,6 +24,7 @@ in
     ./hardware-configuration.nix
     ./openshell.nix
     ./secureboot.nix
+    ./sunshine.nix
   ];
 
   # Catppuccin Mocha. Without home-manager the NixOS module covers only the
@@ -111,6 +112,15 @@ in
     setSocketVariable = true;
   };
   services.tailscale.enable = true;
+  # SSH server: password or key login, no root. Opens TCP 22.
+  services.openssh = {
+    enable = true;
+    settings = {
+      PasswordAuthentication = true;
+      KbdInteractiveAuthentication = false;
+      PermitRootLogin = "no";
+    };
+  };
   # Flatpak for apps nixpkgs lags on, e.g. the Minecraft Bedrock launcher
   # (io.mrarm.mcpelauncher) for ~/ws/minecraft. Flathub is added per user.
   services.flatpak.enable = true;

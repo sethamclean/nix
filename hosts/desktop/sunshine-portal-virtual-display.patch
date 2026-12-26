@@ -1,0 +1,109 @@
+Add `portal_virtual_display`: with `capture = portal`, ask for a new virtual
+monitor sized to the client instead of capturing an existing monitor.
+
+Reduced from the `feat/portal-virtual-display` branch (commit 7c5b1be93) of
+https://github.com/lucasfracaro/Sunshine, without the web UI and docs.
+
+--- a/src/config.cpp
++++ b/src/config.cpp
+@@ -795,7 +795,8 @@
+     },  // display_device
+ 
+     0,  // max_bitrate
+-    0  // minimum_fps_target (0 = framerate)
++    0,  // minimum_fps_target (0 = framerate)
++    false  // portal_virtual_display
+   };
+ 
+   /**
+@@ -1722,6 +1723,7 @@
+ 
+     int_f(vars, "max_bitrate", video.max_bitrate);
+     double_between_f(vars, "minimum_fps_target", video.minimum_fps_target, {0.0, 1000.0});
++    bool_f(vars, "portal_virtual_display", video.portal_virtual_display);
+ 
+     path_f(vars, "pkey", nvhttp.pkey);
+     path_f(vars, "cert", nvhttp.cert);
+--- a/src/config.h
++++ b/src/config.h
+@@ -219,6 +219,7 @@
+ 
+     int max_bitrate;  ///< Maximum bitrate ceiling in kbps for bitrate requested from the client.
+     double minimum_fps_target;  ///< Lowest framerate that will be used when streaming. Range 0-1000, 0 = half of client's requested framerate.
++    bool portal_virtual_display;  ///< Linux portal capture: request a virtual monitor sized to the client.
+   };
+ 
+   /**
+--- a/src/platform/linux/portalgrab.cpp
++++ b/src/platform/linux/portalgrab.cpp
+@@ -4,10 +4,12 @@
+  */
+ // local includes
+ #include "pipewire.cpp"
++#include "src/config.h"
+ 
+ namespace {
+   // Portal configuration constants
+   constexpr uint32_t SOURCE_TYPE_MONITOR = 1;
++  constexpr uint32_t SOURCE_TYPE_VIRTUAL = 4;
+   constexpr uint32_t CURSOR_MODE_EMBEDDED = 2;
+ 
+   constexpr uint32_t PERSIST_FORGET = 0;
+@@ -472,9 +474,9 @@
+       g_variant_builder_add(&builder, "o", session_path);
+       g_variant_builder_open(&builder, G_VARIANT_TYPE("a{sv}"));
+       g_variant_builder_add(&builder, "{sv}", "handle_token", g_variant_new_string(request_token));
+-      g_variant_builder_add(&builder, "{sv}", "types", g_variant_new_uint32(SOURCE_TYPE_MONITOR));
++      g_variant_builder_add(&builder, "{sv}", "types", g_variant_new_uint32(config::video.portal_virtual_display ? SOURCE_TYPE_VIRTUAL : SOURCE_TYPE_MONITOR));
+       g_variant_builder_add(&builder, "{sv}", "cursor_mode", g_variant_new_uint32(CURSOR_MODE_EMBEDDED));
+-      g_variant_builder_add(&builder, "{sv}", "multiple", g_variant_new_boolean(TRUE));
++      g_variant_builder_add(&builder, "{sv}", "multiple", g_variant_new_boolean(!config::video.portal_virtual_display));
+       if (persist) {
+         g_variant_builder_add(&builder, "{sv}", "persist_mode", g_variant_new_uint32(PERSIST_UNTIL_REVOKED));
+         if (!restore_token_t::empty()) {
+@@ -576,10 +578,11 @@
+       g_autoptr(GVariant) value = nullptr;
+       g_variant_iter_init(&iter, streams);
+       while (g_variant_iter_next(&iter, "(u@a{sv})", &out_pipewire_node, &value)) {
+-        int out_width;
+-        int out_height;
++        int out_width = 0;
++        int out_height = 0;
+         bool result = g_variant_lookup(value, "size", "(ii)", &out_width, &out_height, nullptr);
+-        if (!result) {
++        // A virtual monitor has no size until the PipeWire format is negotiated.
++        if (!result && !config::video.portal_virtual_display) {
+           BOOST_LOG(warning) << "[portalgrab] Ignoring stream without proper resolution on pipewire node "sv << out_pipewire_node;
+           continue;
+         }
+@@ -706,6 +709,9 @@
+    */
+   class portal_t: public pipewire::pipewire_display_t {
+   public:
++    int requested_width = 0;  ///< Client width, used to size a virtual monitor.
++    int requested_height = 0;  ///< Client height, used to size a virtual monitor.
++
+     int configure_stream(const std::string &display_name, int &out_pipewire_fd, uint32_t &out_pipewire_node, uint64_t &out_pipewire_object_serial [[maybe_unused]]) override {
+       // Connect DBus portal session
+       if (dbus.init() < 0) {
+@@ -750,6 +756,11 @@
+       this->offset_y = stream.pos_y;
+       this->width = stream.width;
+       this->height = stream.height;
++      if (config::video.portal_virtual_display && requested_width > 0 && requested_height > 0) {
++        // The compositor sizes a virtual monitor from the format we negotiate.
++        this->width = requested_width;
++        this->height = requested_height;
++      }
+       this->logical_width = 0;  // Explicitly mark for pipewire_display_t to try to figure this out.
+       this->logical_height = 0;  // Explicitly Mark for pipewire_display_t to try to figure this out.
+       // Flag successful setup
+@@ -806,6 +817,8 @@
+     }
+ 
+     auto portal = std::make_shared<portal::portal_t>();
++    portal->requested_width = config.width;
++    portal->requested_height = config.height;
+     if (portal->init(hwdevice_type, display_name, config)) {
+       return nullptr;
+     }

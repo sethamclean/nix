@@ -167,6 +167,9 @@ in
   # nixpkgs builds ghostty from source on Linux only; macOS gets the prebuilt app.
   gui = [ (if isLinux then pkgs.ghostty else pkgs.ghostty-bin) ];
 
+  # Moonlight, the client for the desktop's Sunshine server.
+  streaming = [ pkgs.moonlight-qt ];
+
   # Long-lived services for the codespace container. NixOS hosts configure
   # these through services.* options instead.
   daemons = [
