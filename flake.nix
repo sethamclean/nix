@@ -2,6 +2,8 @@
   description = "Seth's package profiles (Codespaces, Ubuntu laptop) and NixOS desktop";
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+    # Only claude-code comes from here, until nixos-unstable reaches 2.1.354+ (Opus 5.6).
+    nixpkgs-small.url = "github:nixos/nixpkgs/nixos-unstable-small";
     flake-utils.url = "github:numtide/flake-utils";
     lanzaboote = {
       url = "github:nix-community/lanzaboote/v1.2.0";
@@ -24,6 +26,7 @@
     {
       self,
       nixpkgs,
+      nixpkgs-small,
       flake-utils,
       lanzaboote,
       workmux,
@@ -38,7 +41,7 @@
         "aarch64-darwin"
       ];
       forEachSystem = flake-utils.lib.eachSystem supportedSystems;
-      overlay = import ./nix/overlays.nix { inherit workmux; };
+      overlay = import ./nix/overlays.nix { inherit workmux nixpkgs-small; };
       mkPkgs =
         system:
         import nixpkgs {

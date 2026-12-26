@@ -47,6 +47,10 @@ in
   # Network
   networking.hostName = "nixos";
   networking.networkmanager.enable = true;
+  # Minecraft Bedrock Dedicated Server (~/ws/minecraft): TCP signaling and UDP
+  # game traffic on 19132, LAN discovery on UDP 7551.
+  networking.firewall.allowedTCPPorts = [ 19132 ];
+  networking.firewall.allowedUDPPorts = [ 19132 7551 ];
 
   # Locale
   time.timeZone = "America/New_York";
@@ -107,6 +111,9 @@ in
     setSocketVariable = true;
   };
   services.tailscale.enable = true;
+  # Flatpak for apps nixpkgs lags on, e.g. the Minecraft Bedrock launcher
+  # (io.mrarm.mcpelauncher) for ~/ws/minecraft. Flathub is added per user.
+  services.flatpak.enable = true;
 
   # Run generic-Linux glibc binaries (stub-ld otherwise refuses them). The OpenShell
   # VM driver extracts and runs an upstream `openshell-supervisor` on the host.
@@ -116,7 +123,10 @@ in
   programs.firefox.enable = true;
   environment.systemPackages = [
     pkgs.google-chrome
+    # Minecraft model editor (~/ws/minecraft); the MCP plugin is loaded from that repo.
+    pkgs.blockbench
     pkgs.gnomeExtensions.tiling-shell
+    pkgs.gnomeExtensions.saved-desks
     pkgs.xdg-terminal-exec
     (pkgs.catppuccin-papirus-folders.override {
       flavor = "mocha";
@@ -150,6 +160,7 @@ in
     {
       settings."org/gnome/shell".enabled-extensions = [
         "tilingshell@ferrarodomenico.com"
+        pkgs.gnomeExtensions.saved-desks.extensionUuid
       ];
       settings."org/gnome/shell".always-show-log-out = true;
 

@@ -129,6 +129,22 @@
         "type": "github"
       }
     },
+    "nixpkgs-small": {
+      "locked": {
+        "lastModified": 1797900593,
+        "narHash": "sha256-zx4WGJxkiRZkkEZcsoNZHa5IxLHNc1c8K36yIhaH0ZI=",
+        "owner": "nixos",
+        "repo": "nixpkgs",
+        "rev": "41313869bff02ea15daf55894dbfa311bb6af095",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nixos",
+        "ref": "nixos-unstable-small",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "pre-commit": {
       "inputs": {
         "flake-compat": "flake-compat",
@@ -158,6 +174,7 @@
         "home-manager": "home-manager",
         "lanzaboote": "lanzaboote",
         "nixpkgs": "nixpkgs",
+        "nixpkgs-small": "nixpkgs-small",
         "workmux": "workmux"
       }
     },

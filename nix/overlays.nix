@@ -1,5 +1,13 @@
-{ workmux }:
+{ workmux, nixpkgs-small }:
 final: prev: {
+  # Opus 5.6 needs Claude Code 2.1.354+; nixos-unstable has 2.1.347. Drop this
+  # override (and the nixpkgs-small input) once nixos-unstable catches up.
+  claude-code =
+    (import nixpkgs-small {
+      system = final.stdenv.hostPlatform.system;
+      config.allowUnfree = true;
+    }).claude-code;
+
   # OpenShell 0.1.x is the floor. Use nixpkgs' package once it reaches 0.1.0 or
   # newer (any newer version is fine); until then fall back to our 0.1.x binary.
   openshell =
