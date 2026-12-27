@@ -22,6 +22,7 @@ in
   imports = [
     catppuccin.nixosModules.catppuccin
     ./hardware-configuration.nix
+    ./memory.nix
     ./openshell.nix
     ./secureboot.nix
     ./sunshine.nix

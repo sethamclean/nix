@@ -41,6 +41,7 @@ Dotfiles are not managed here: they come from the `dotfiles` repo's `bootstrap.s
   - GNOME refuses capture while the session is locked. Run `stream-display unlock` over SSH first. If the monitor stays dark, run `stream-display reset`.
   - `portal_virtual_display` is our patch (`sunshine-portal-virtual-display.patch`), so Sunshine is built locally. If an update breaks the patch, refresh it, or drop it once upstream has the option.
   - Logs: `journalctl --user -u sunshine -u stream-display`.
+- `hosts/desktop/memory.nix` has compressed swap in memory (zram), and keeps memory for GNOME and Sunshine when something takes all of it.
 - Secure Boot uses `lanzaboote` (`hosts/desktop/secureboot.nix`), which replaces systemd-boot with signed boot images. Keys live in `/var/lib/sbctl`. Windows has its own ESP and keeps booting because the Microsoft keys are enrolled too. Order matters:
   1. `sudo sbctl create-keys` (must exist before the rebuild)
   2. `sudo nixos-rebuild switch --flake ~/ws/nix#desktop`, then `sudo sbctl verify` (every file except `kernel-*` should be signed)
