@@ -40,7 +40,8 @@ Dotfiles are not managed here: they come from the `dotfiles` repo's `bootstrap.s
   - In Moonlight open *Desktop (virtual)*. Quitting restores the monitor. After a dropped connection the stream can be resumed for 5 minutes; then the session locks and the monitor returns.
   - GNOME refuses capture while the session is locked. Run `stream-display unlock` over SSH first. If the monitor stays dark, run `stream-display reset`.
   - `portal_virtual_display` is our patch (`sunshine-portal-virtual-display.patch`), so Sunshine is built locally. If an update breaks the patch, refresh it, or drop it once upstream has the option.
-  - Logs: `journalctl --user -u sunshine -u stream-display`.
+  - `sunshine-guard` restarts a Sunshine that runs without answering for a minute, up to three times, and gives GNOME back a monitor it has lost. It also keeps a copy of the screen sharing permission in `~/.local/state/stream-display/permission`, which is put back when GNOME loses it. To take the permission away for good, delete that file as well as the entry in GNOME.
+  - Logs: `journalctl --user -u sunshine -u stream-display -u sunshine-guard`.
 - `hosts/desktop/memory.nix` has compressed swap in memory (zram), and keeps memory for GNOME and Sunshine when something takes all of it.
 - Secure Boot uses `lanzaboote` (`hosts/desktop/secureboot.nix`), which replaces systemd-boot with signed boot images. Keys live in `/var/lib/sbctl`. Windows has its own ESP and keeps booting because the Microsoft keys are enrolled too. Order matters:
   1. `sudo sbctl create-keys` (must exist before the rebuild)

@@ -11,7 +11,10 @@ let
 
   # NVENC needs CUDA support, which nixpkgs leaves out by default.
   sunshine = (pkgs.sunshine.override { cudaSupport = true; }).overrideAttrs (old: {
-    patches = (old.patches or [ ]) ++ [ ./sunshine-portal-virtual-display.patch ];
+    patches = (old.patches or [ ]) ++ [
+      ./sunshine-portal-virtual-display.patch
+      ./sunshine-portal-response.patch
+    ];
   });
 
   # Root part, limited to one connector: `off` makes the kernel treat it as unplugged,
@@ -33,9 +36,13 @@ let
       pkgs.coreutils
       pkgs.gawk
       pkgs.glib
+      pkgs.gnugrep
       pkgs.systemd
     ];
-    runtimeEnv.MONITOR_POWER = "${monitorPower}";
+    runtimeEnv = {
+      MONITOR_POWER = "${monitorPower}";
+      CONNECTOR = connector;
+    };
     text = builtins.readFile ./stream-display.sh;
   };
   helper = lib.getExe streamDisplay;
@@ -79,6 +86,21 @@ in
       ExecStartPre = "${helper} blank";
       ExecStart = "${pkgs.gnome-session}/bin/gnome-session-inhibit --inhibit idle:suspend --reason Streaming ${helper} watch";
       ExecStopPost = "${helper} restore";
+    };
+  };
+
+  systemd.user.services.sunshine.serviceConfig.ExecStartPre = "-${helper} allow";
+
+  # Restarts a Sunshine that hangs. Not bound to it, or that restart would end this too.
+  systemd.user.services.sunshine-guard = {
+    description = "Restart Sunshine when it runs without answering";
+    wantedBy = [ "graphical-session.target" ];
+    partOf = [ "graphical-session.target" ];
+    after = [ "graphical-session.target" ];
+    serviceConfig = {
+      ExecStart = "${helper} guard";
+      Restart = "always";
+      RestartSec = "10s";
     };
   };
 
