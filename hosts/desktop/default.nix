@@ -78,6 +78,9 @@ in
     # Saves and restores GPU memory across suspend (nvidia-suspend/resume services).
     powerManagement.enable = true;
   };
+  # The driver keeps a statistic of everything sent to the GPU and never frees it, so that Xwayland held 9 GB after a week.
+  # Off. The name is undocumented and can change with the driver: https://forums.developer.nvidia.com/t/371770
+  environment.sessionVariables.__GL_4718a5 = "0";
 
   # Desktop
   services.displayManager.gdm.enable = true;
