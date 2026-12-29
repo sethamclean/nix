@@ -29,6 +29,12 @@ final: prev: {
   # Development microVM helper: policy and subcommands live in openshell/ and nix/pkgs/box.nix.
   box = final.callPackage ./pkgs/box.nix { };
 
+  # Poetry 2.5.3 asks for findpython below 0.9.0, and nixpkgs has 0.9.0, so it does not build. Its tests still run.
+  # Drop this override once nixpkgs' poetry builds without it.
+  poetry = prev.poetry.overridePythonAttrs (old: {
+    pythonRelaxDeps = (old.pythonRelaxDeps or [ ]) ++ [ "findpython" ];
+  });
+
   # Upstream release binary; not in nixpkgs.
   workmux = final.callPackage ./pkgs/workmux.nix { };
 }

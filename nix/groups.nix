@@ -113,7 +113,9 @@ in
     pkgs.ruby
     pkgs.nodejs
     pkgs.yarn
-    (pkgs.python3.withPackages (python-pkgs: [
+    # Without the manual: the one of 3.14.11 does not build with Sphinx 9.2, and a NixOS system installs it by itself.
+    # Drop the removeAttrs once it builds again.
+    (removeAttrs (pkgs.python3.withPackages (python-pkgs: [
       python-pkgs.python-lsp-server
       python-pkgs.pip
       python-pkgs.pipx
@@ -124,7 +126,7 @@ in
       python-pkgs.pylint
       python-pkgs.flake8
       python-pkgs.ujson
-    ]))
+    ])) [ "doc" ])
     pkgs.mariadb
     pkgs.hugo
     pkgs.plantuml
