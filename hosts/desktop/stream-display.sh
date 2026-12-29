@@ -7,6 +7,7 @@ unit=stream-display.service
 sunshine_video_port=47998
 idle_limit=300 # seconds without a client before locking and restoring
 sunshine_port=47989
+unlock_limit=8 # seconds GNOME gets to take the lock screen away
 silent_limit=60 # seconds Sunshine may run without answering before `guard` acts
 
 # SSH sessions do not always have these.
@@ -18,7 +19,38 @@ screensaver() {
     --object-path /org/gnome/ScreenSaver --method "org.gnome.ScreenSaver.$1"
 }
 
-is_locked() { [[ "$(screensaver GetActive)" == "(true,)" ]]; }
+lock_screen_active() { [[ "$(screensaver GetActive)" == "(true,)" ]]; }
+
+desktop_session() { loginctl show-user "$(id -un)" --property=Display --value; }
+
+# GNOME draws the lock screen in and out. Without a monitor it can stop halfway: then only
+# LockedHint says that the session is locked, and capture is refused all the same.
+is_locked() {
+  lock_screen_active ||
+    [[ "$(loginctl show-session "$(desktop_session)" --property=LockedHint --value)" == yes ]]
+}
+
+# Does not wait for LockedHint: without a monitor it stays until the virtual one is there.
+unlock() {
+  local try
+  loginctl unlock-session "$(desktop_session)"
+  for ((try = 0; try < unlock_limit; try++)); do
+    sleep 1
+    if ! lock_screen_active; then return 0; fi
+  done
+  return 1
+}
+
+# GNOME refuses screen capture while the session is locked. Only a paired client gets
+# here, and it controls the desktop anyway, so it may pass the lock screen.
+unlock_if_locked() {
+  if ! is_locked; then return 0; fi
+  echo "The desktop is locked: unlocking it for the stream."
+  if ! unlock; then
+    echo "The desktop is still locked. Unlock it at the desk." >&2
+    exit 1
+  fi
+}
 
 # 0 is on, 3 is off.
 power_save() {
@@ -116,11 +148,7 @@ put_permission_back() {
 
 case "${1:-}" in
 start)
-  # GNOME refuses screen capture while the session is locked.
-  if is_locked; then
-    echo "The desktop is locked. Unlock it, or run 'stream-display unlock' over SSH." >&2
-    exit 1
-  fi
+  unlock_if_locked
   systemctl --user restart "$unit"
   ;;
 stop)
@@ -136,7 +164,11 @@ reset)
   power_save 0
   ;;
 unlock)
-  loginctl unlock-session "$(loginctl show-user "$(id -un)" --property=Display --value)"
+  unlock
+  ;;
+unlock-if-locked)
+  # Sunshine runs this before it captures the screen, which is before `start`.
+  unlock_if_locked
   ;;
 blank)
   monitor_power off

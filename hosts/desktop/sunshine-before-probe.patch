@@ -1,0 +1,52 @@
+Run the command in `SUNSHINE_BEFORE_PROBE` before a stream's encoder probe.
+
+Launching and resuming probe the encoders, which captures the screen, before any
+`prep-cmd` runs. GNOME refuses that while the session is locked, and Sunshine then
+waits for ever for a prompt that nobody sees. This is where the desktop is unlocked.
+
+--- a/src/nvhttp.cpp
++++ b/src/nvhttp.cpp
+@@ -6,6 +6,7 @@
+ #define BOOST_BIND_GLOBAL_PLACEHOLDERS
+ 
+ // standard includes
++#include <cstdlib>
+ #include <algorithm>
+ #include <chrono>
+ #include <filesystem>
+@@ -1322,6 +1323,19 @@
+   }
+ 
+   /**
++   * @brief Run `SUNSHINE_BEFORE_PROBE`, if set, before a paired client's stream probes the encoders.
++   */
++  static void run_before_probe() {
++    const char *cmd = std::getenv("SUNSHINE_BEFORE_PROBE");
++    if (cmd && *cmd) {
++      BOOST_LOG(info) << "Running before the encoder probe: ["sv << cmd << ']';
++      if (const int status = std::system(cmd); status != 0) {
++        BOOST_LOG(warning) << "It failed with wait status "sv << status;
++      }
++    }
++  }
++
++  /**
+    * @brief Launch the requested application for a GameStream session.
+    *
+    * @param host_audio Host audio.
+@@ -1390,6 +1404,7 @@
+       // encoder matches the active GPU (which could have changed
+       // due to hotplugging, driver crash, primary monitor change,
+       // or any number of other factors).
++      run_before_probe();
+       if (video::probe_encoders()) {
+         tree.put("root.<xmlattr>.status_code", 503);
+         tree.put("root.<xmlattr>.status_message", "Failed to initialize video capture/encoding. Is a display connected and turned on?");
+@@ -1502,6 +1517,7 @@
+       // encoder matches the active GPU (which could have changed
+       // due to hotplugging, driver crash, primary monitor change,
+       // or any number of other factors).
++      run_before_probe();
+       if (video::probe_encoders()) {
+         tree.put("root.resume", 0);
+         tree.put("root.<xmlattr>.status_code", 503);

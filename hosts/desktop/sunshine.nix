@@ -14,6 +14,7 @@ let
     patches = (old.patches or [ ]) ++ [
       ./sunshine-portal-virtual-display.patch
       ./sunshine-portal-response.patch
+      ./sunshine-before-probe.patch
     ];
   });
 
@@ -89,7 +90,11 @@ in
     };
   };
 
-  systemd.user.services.sunshine.serviceConfig.ExecStartPre = "-${helper} allow";
+  systemd.user.services.sunshine = {
+    # Runs for a paired client only (sunshine-before-probe.patch).
+    environment.SUNSHINE_BEFORE_PROBE = "${helper} unlock-if-locked";
+    serviceConfig.ExecStartPre = "-${helper} allow";
+  };
 
   # Restarts a Sunshine that hangs. Not bound to it, or that restart would end this too.
   systemd.user.services.sunshine-guard = {

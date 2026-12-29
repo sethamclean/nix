@@ -81,6 +81,12 @@ in
 
   # Desktop
   services.displayManager.gdm.enable = true;
+  # Sunshine runs in the GNOME session, so without a login nobody can stream after a boot or a logout. Whoever is at the
+  # desk after a boot is logged in too.
+  services.displayManager.autoLogin = {
+    enable = true;
+    user = userName;
+  };
   services.desktopManager.gnome.enable = true;
   services.xserver.xkb = {
     layout = "us";
