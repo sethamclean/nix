@@ -53,6 +53,8 @@ in
     enable = true;
     package = sunshine;
     openFirewall = true;
+    # Starts it through a wrapper that grants a capability: which one is set below.
+    capSysAdmin = true;
     settings = {
       capture = "portal";
       portal_virtual_display = "enabled";
@@ -77,6 +79,10 @@ in
       }
     ];
   };
+
+  # Only CAP_SYS_NICE, and not the CAP_SYS_ADMIN that the option is named for: capture is by the portal. With it Sunshine's
+  # work on the GPU goes before a game's that keeps it full, or the stream comes late. Sunshine drops it as it starts.
+  security.wrappers.sunshine.capabilities = lib.mkForce "cap_sys_nice+p";
 
   systemd.user.services.stream-display = {
     description = "Real monitor off while Moonlight streams";
